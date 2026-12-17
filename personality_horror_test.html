@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f5f6f8">
+<title>答40道题，测出你是什么人格</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#f5f6f8;color:#20232b;font-family:Arial,"Microsoft YaHei",sans-serif;transition:background 1.2s,color 1.2s}
+main{width:min(100% - 32px,620px);min-height:100vh;margin:auto;display:flex;align-items:center;padding:36px 0}
+.panel{width:100%;padding:clamp(22px,6vw,42px);background:rgba(255,255,255,.78);border:1px solid #e5e7eb;border-radius:18px;box-shadow:0 12px 45px rgba(25,35,55,.06);transition:background 1s,border-color 1s,box-shadow 1s}
+.brand,.meta,.footer{font-size:12px;letter-spacing:2px;color:#818795}
+.progress{height:4px;background:#e5e7eb;border-radius:9px;margin:18px 0 28px;overflow:hidden}
+.fill{height:100%;width:0;background:#7585a6;transition:width .45s,background .8s}
+h1{font-size:clamp(23px,5vw,30px);line-height:1.55;margin:22px 0 14px}
+.desc{font-size:15px;line-height:1.9;color:#656b78;white-space:pre-line;min-height:48px}
+.answers{margin-top:24px}
+.answer{display:block;width:100%;text-align:left;padding:16px 18px;margin:11px 0;border:1px solid #d9dce3;border-radius:10px;background:#fff;color:inherit;font-size:15px;cursor:pointer;transition:transform .18s,border-color .18s,background .5s}
+.answer:hover{border-color:#8292b2;transform:translateX(3px)}
+.answer:focus-visible,.start:focus-visible{outline:3px solid #8292b2;outline-offset:3px}
+.start{border:0;border-radius:9px;background:#343c50;color:white;font-size:15px;font-weight:600;padding:14px 24px;margin-top:20px;cursor:pointer}
+.footer{margin-top:34px;letter-spacing:1px}
+.hidden{display:none!important}
+body.dark{background:#080808;color:#dedede}
+body.dark .panel{background:#101010;border-color:#292323;box-shadow:0 12px 55px rgba(0,0,0,.5)}
+body.dark .brand,body.dark .meta,body.dark .footer{color:#777}
+body.dark .progress{background:#292929}
+body.dark .fill{background:#a51e28}
+body.dark .desc{color:#aaa}
+body.dark .answer{background:#151515;border-color:#454040;color:#eee}
+body.dark .answer:hover{border-color:#b3333b}
+.glitch{animation:glitch .17s infinite}
+.red{color:#df555c}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.96);color:#eee;z-index:10;display:flex;align-items:center;justify-content:center;text-align:center;padding:25px}
+.overlay p{font-size:clamp(18px,4vw,23px);line-height:2;white-space:pre-line}
+.overlay small{font-size:11px;letter-spacing:3px;color:#777}
+@keyframes glitch{0%{transform:translate(0)}25%{transform:translate(1px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,1px)}100%{transform:translate(0)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main>
+<section class="panel" aria-live="polite">
+<div class="brand" id="brand">PERSONALITY TEST · 人格测试</div>
+<div class="progress" aria-label="答题进度"><div class="fill" id="fill"></div></div>
+<div class="meta" id="count">WELCOME</div>
+<h1 id="title">答40道题，测出你是什么人格</h1>
+<p class="desc" id="desc">通过40道简单的问题，了解你的性格特点。请根据真实想法作答。</p>
+<div class="answers" id="answers"></div>
+<button class="start" id="start">开始测试 →</button>
+<div class="footer" id="footer">仅需3—5分钟 · 免费测试</div>
+</section>
+</main>
+<div class="overlay hidden" id="overlay" role="alertdialog" aria-modal="true">
+<div><p id="overlayText"></p><small>SYSTEM MESSAGE</small></div>
+</div>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const questions = [
+["你平时更喜欢独处还是和朋友在一起？",["独处","和朋友在一起","都可以"]],
+["你认为自己是一个外向的人吗？",["是","不是","不确定"]],
+["你喜欢计划好每天的事情吗？",["喜欢","不喜欢"]],
+["你通常会记住别人的生日吗？",["会","不会"]],
+["你更喜欢白天还是夜晚？",["白天","夜晚"]],
+["你认为自己擅长观察别人吗？",["是","不是"]],
+["你会因为一条消息而开心很久吗？",["会","不会"]],
+["你喜欢安静的地方吗？",["喜欢","不喜欢"]],
+["你相信第一印象吗？",["相信","不相信"]],
+["你觉得自己是一个容易被理解的人吗？",["是","不是"]],
+["你有没有过突然觉得周围很安静的时刻？",["有","没有"]],
+["你觉得熟悉的地方会发生变化吗？",["偶尔","不会"]],
+["你有没有重复看过同一条消息？",["有","没有"]],
+["你是否注意过房间里多出来的东西？",["有","没有"]],
+["你会在意别人有没有注意到你吗？",["会","不会"]],
+["如果有人叫你的名字，你会立刻回头吗？",["会","不会"]],
+["你确定现在只有你一个人在看这个页面吗？",["确定","不确定"]],
+["你刚刚有没有听见什么声音？",["有","没有"]],
+["你觉得这份测试的问题正常吗？",["正常","有一点奇怪"]],
+["你想过为什么一定要答完40道题吗？",["想过","没有"]],
+["刚才页面是不是闪了一下？",["是","不是"]],
+["你有没有觉得问题越来越奇怪？",["有","没有"]],
+["如果有人知道你的答案，你会介意吗？",["会","不会"]],
+["你觉得这个网页会记住你吗？",["不会","说不准"]],
+["请确认：你现在仍然想继续测试吗？",["继续","继续"]],
+["你刚才为什么停顿了一下？",["我没有停顿","不知道"]],
+["你是否觉得有人正在等你回答？",["是","不是"]],
+["你还记得第一道题问的是什么吗？",["记得","不记得"]],
+["请不要关闭页面。你还剩下几题。",["我知道","为什么？"]],
+["你有没有注意到，背景已经变了？",["注意到了","没有"]],
+["你觉得自己可以随时离开这个测试吗？",["可以","不确定"]],
+["如果页面出现错误，你会怎么办？",["刷新页面","继续等待"]],
+["你现在还相信这只是普通的人格测试吗？",["相信","不相信"]],
+["你有没有想过，谁在提出这些问题？",["网站作者","不知道"]],
+["不要回头。请回答下一题。",["继续","继续"]],
+["你确定刚才没有看到第二个选项吗？",["确定","不确定"]],
+["最后几题。请认真回答。",["知道了","继续"]],
+["你已经快完成了。你还记得自己为什么来这里吗？",["测人格","不记得"]]
+];
+let questionIndex = -1;
+let answers = [];
+let locked = false;
+let timer = null;
+
+function setMood(){
+  const level = Math.max(0, (questionIndex - 8) / 29);
+  const shade = Math.round(245 - 237 * level);
+  document.body.classList.toggle("dark", questionIndex >= 20);
+  $("brand").textContent = questionIndex >= 28 ? "UNKNOWN CONNECTION" : "PERSONALITY TEST · 人格测试";
+  $("footer").textContent = questionIndex >= 30 ? "PLEASE CONTINUE" : "仅需3—5分钟 · 免费测试";
+  $("title").classList.toggle("glitch", questionIndex >= 25);
+}
+function renderQuestion(){
+  locked = false;
+  setMood();
+  $("count").textContent = `QUESTION ${String(questionIndex+1).padStart(2,"0")} / 40`;
+  $("fill").style.width = `${(questionIndex+1)/40*100}%`;
+  let title, options;
+  if(questionIndex < 38){
+    [title, options] = questions[questionIndex];
+  }else if(questionIndex === 38){
+    title = "你用QQ吗？";
+    options = ["是","否"];
+  }else{
+    title = "你有加过QQ群吗？比如……“҈̡҇b̴r̸o҈͝们҈͝の̸̡̛̱́́交̷̡͝流̶̧̎́͡聊̴̿͜͠天̶群҈̡̭͕҇̔”？或者“兔子窝”？";
+    options = ["是"];
+  }
+  $("title").textContent = title;
+  $("desc").textContent = questionIndex >= 30 ? "请回答。" : "请选择最符合你想法的选项。";
+  $("answers").replaceChildren();
+  options.forEach((option, index) => {
+    const button = document.createElement("button");
+    button.className = "answer";
+    button.type = "button";
+    button.textContent = `选项 ${index+1}：${option}`;
+    button.addEventListener("click", () => choose(index));
+    $("answers").appendChild(button);
+  });
+}
+function choose(index){
+  if(locked) return;
+  locked = true;
+  if(questionIndex === 38 && index === 1){
+    $("overlayText").textContent = "我们检测到你的手机有QQ……\n\n别想说谎……";
+    $("overlay").classList.remove("hidden");
+    timer = window.setTimeout(() => {
+      $("overlay").classList.add("hidden");
+      answers.push(index);
+      questionIndex++;
+      renderQuestion();
+    }, 2000);
+    return;
+  }
+  answers.push(index);
+  questionIndex++;
+  if(questionIndex === 40) finish();
+  else renderQuestion();
+}
+function finish(){
+  document.body.classList.add("dark");
+  $("count").textContent = "TEST COMPLETED";
+  $("fill").style.width = "100%";
+  $("title").textContent = "测试结束。";
+  $("title").classList.add("glitch");
+  $("desc").textContent = "你已经完成了全部40道题。";
+  $("answers").replaceChildren();
+  const result = document.createElement("p");
+  result.className = "desc";
+  result.innerHTML = '<span class="red">连接已断开。<br>请不要再次打开这个页面。<br><br>……<br><br>开个玩笑。</span><br><br>本网站是娱乐向内容，并非真正的人格测试。<br><br>作者：文墨writing';
+  $("answers").appendChild(result);
+  $("start").textContent = "重新测试 ↻";
+  $("start").classList.remove("hidden");
+  $("start").onclick = reset;
+  $("footer").textContent = "END OF TEST";
+}
+function reset(){
+  if(timer) window.clearTimeout(timer);
+  timer = null;
+  answers = [];
+  questionIndex = 0;
+  $("overlay").classList.add("hidden");
+  $("start").classList.add("hidden");
+  $("start").onclick = null;
+  renderQuestion();
+}
+$("start").addEventListener("click", reset);
+})();
+</script>
+</body>
+</html>
